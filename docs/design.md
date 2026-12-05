@@ -666,6 +666,98 @@ is still right (an additive sibling field costs consumers nothing), but nothing
 in kfdc has ever drawn a due schedule. Rendering one is a separate question and
 nobody has filed it.
 
+## Order page — what has to happen before what
+
+`/order` (sprint 028, korg #5183) answers **"what can start now, and what is it
+waiting on?"** across every open and parked work item, live proposal and live
+program. It is its own page, per Ken's ruling, not a panel: the desk masthead
+links to it (`order ⇢`) and the wall does not. It shares the desk's korg pane,
+so clicking any card opens the node in real korg (GP-18), and it honours the
+pane width stored on the desk.
+
+**Shape.** Columns by dependency depth. Column 1, **Ready now**, holds work
+with nothing unmet upstream; then Wave 2, Wave 3, and so on. Inside a column,
+work items sit in their proposal's box and proposals in their program's band.
+A box whose contents span several columns reappears as a `↳ korg:N`
+continuation label rather than stretching across the chart. Two more columns
+follow the depth columns:
+- **Cycle** holds anything in or behind a loop. It is given no number it does
+  not have.
+- **Independent** holds everything with no edge at all. That is most of the
+  backlog, flowed two-wide so it cannot bury the chains.
+
+**Depth is computed, not laid out** (`src/lib/order.ts`). "Ready now" is a
+claim about the data. A layered-layout library picks ranks by its own
+objective: network simplex slides a source rightward next to its successor.
+So the column is the longest path over a constraint graph, solved in one
+topological pass and unit-tested. CSS lays out the boxes, and an svg layer
+draws edges between the cards where they landed. The rules:
+- **A container's dependency is its contents' dependency.** An item cannot
+  start before its proposal may.
+- **"After X" means after all of X,** contents included.
+- **An unmet blocker korg names in `blocked` that is not on the chart** keeps
+  its dependent out of Ready now and is drawn as a red "waits on" line.
+- **Any other off-chart dependency** (usually a finished one) is drawn as a
+  quiet "after korg:N · off chart" note and moves nothing.
+
+**Edges:**
+- **Solid:** a human edge.
+- **Dashed:** curator-written (`origin: kfdc-curator`), Ken's ruling on 5183.
+- **Dotted:** *provenance not served*. korg holds every edge's origin but
+  serves it only on `get_board.proposal_edges`, between two live proposals.
+  Any edge with a work item or a program at an end arrives without it, and the
+  chart says so rather than guess which pen drew it (GP-13). korg #5205 asks
+  for `origin` on `neighbors`/`related`. kfdc already reads the field when
+  present, so that landing needs no edit here.
+- **Faint:** *sequenced*. Both ends are slices of one live program, so the
+  program's order already says it. This is korg's `sequenced_by` rule with one
+  deliberate difference: two items inside **one** proposal are never
+  sequenced. korg's owner test does mark that case, but no slice order
+  expresses it. Measured on 3808 → 3807, which would otherwise have been
+  drawn faint.
+
+**Filters.** `?program=<id>` and `?project=<name>`, in the URL so a view is a
+link. A filter draws its members plus every node on their upstream and
+downstream chains, **dimmed**. Depth stays the whole graph's: dropping a
+blocker that sits outside the filter would put its dependent under a "Ready
+now" heading it is not entitled to. Hovering a card lights its upstream chain
+(amber) and its downstream chain (cyan).
+
+**Reads.** The page uses korg's existing reads:
+- `/api/board`;
+- the lean survey, twice (open, parked);
+- one `/api/work-items/:n` per item, for `check_after` and its `related`
+  edges;
+- `neighbors?label=depends_on` per proposal and program.
+
+That is about 50 calls on kubsdb's loopback, six in flight. The page throws
+(No Comms) rather than draw a chart missing a node's edges.
+
+**The curator writes the edges** (curator/prompt.md § Order edges). Its bar
+is conservative, because nobody reviews them one at a time. It writes an edge
+only where the text names the other item, by number or by unambiguous title,
+with a dependency phrase. It never infers from topic similarity. Each
+dependent item carries one `⟦curator⟧ order:` comment citing every edge.
+
+**Removing the curator's edges in bulk.** Ken asked that this stay possible.
+- **One at a time:** each dependent item's `⟦curator⟧ order:` comment names
+  its edges. `get_work_item` gives each one's `rel_id` in `related`, and
+  `unrelate(rel_id)` removes it.
+- **All at once:** until korg #5205 serves origin on edge reads, there is no
+  API that lists edges by origin across work items. So it is one statement on
+  korg's Postgres (kubsdb), scoped by the stamp the curator always writes:
+  `DELETE FROM relationship r USING node n WHERE n.id = r.left_id AND n.kind = 'workitem' AND r.relationship = 'depends_on' AND r.origin = 'kfdc-curator';`.
+  That statement removes every order edge, because an order edge's dependent
+  is always a work item. Drop the `node` join to remove the curator's
+  proposal-level sequencing edges too.
+
+**The desk board does not change with these edges.** A work-item
+`depends_on` does enter `get_board.blocked` (via `covered`). But the desk's
+Deconfliction draws `proposal_edges`, edges between two live proposals, and
+reads `blocked` only for its `sequenced_by` label. An item-level edge
+therefore lands on `/order` and nowhere else. Drawing covered-item blockers on
+the desk is a separate decision, and nobody has asked for it.
+
 ## Tokens
 
 | Token | Value | Role |

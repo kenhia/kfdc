@@ -145,6 +145,24 @@ with the setting on, which is the one reader who asked. `docs/design.md`
 (Awaiting Ken on program korg:1549), and `kai:~/src/5090-RMA/PARKED.md` is rewritten
 after they are.
 
+Sprint 028 added **`/order`** (korg #5183): its own page, linked from the
+desk masthead and absent from the wall. It answers *what can start now, and
+what is it waiting on?* in dependency-depth columns (Ready now, Wave 2, …,
+Cycle, Independent), with items nested in proposal boxes and proposals in
+program bands. **Depth is computed in `src/lib/order.ts`, never by a layout
+library**, because "Ready now" is a claim about the data. Edges are drawn
+three ways:
+- solid for human edges;
+- dashed for curator edges;
+- **dotted for "provenance not served"**. korg serves `origin` only on
+  `proposal_edges` until korg #5205 lands, and kfdc already reads the field
+  when present.
+
+The curator now also writes item-level `depends_on` edges under a
+conservative naming-plus-phrase bar (`curator/prompt.md` § Order edges). Each
+is cited in one `⟦curator⟧ order:` comment on the dependent item.
+`docs/design.md` § Order page has the rules and the bulk-removal statement.
+
 - Stack: SvelteKit + TypeScript, node adapter (adapter configured on the
   `sveltekit()` plugin in `vite.config.ts` — no `svelte.config.js`; that is
   the current scaffold style, not an omission). One server-only path to

@@ -20,7 +20,17 @@ human-authored content.
 "kfdc-curator")` when two live proposals touch the same contract,
    file, or surface such that whichever lands second must fold into the
    first ("same contract", "folds with", "overlaps").
-3. **Synopsis comments** — one curator-owned comment per live proposal,
+3. **Order edges** (sprint 028, korg #5183) — `relate(left, right,
+"depends_on", origin: "kfdc-curator")` where `left` (the one that waits) is an
+   **open or parked work item** and `right` is an open or parked work item or
+   a live proposal. A proposal never waits on a work item through this route;
+   proposal-to-proposal sequencing is item 1. These are what the kfdc `/order` page charts. Ken ruled
+   (5183, comment 5371) that you write them directly, without his review,
+   so the bar is the one in § Order edges below and it is not negotiable.
+4. **Order comments** — one curator-owned comment per work item that is the
+   _dependent_ (`left`) of an order edge, citing every order edge it carries,
+   in the format below. Same add/update/skip rule as synopses.
+5. **Synopsis comments** — one curator-owned comment per live proposal,
    in the exact format below. Create with `add_comment` only if no comment
    on that proposal starts with `⟦curator⟧`; otherwise `update_comment` on
    that comment's id — and only when your new body differs from the
@@ -48,6 +58,49 @@ mined from: <synopsis sources>, observed <YYYY-MM-DD>
 - Dates are the observation date (the board's `generated` date, YYYY-MM-DD)
   — never invent precision. `<source>` names where the claim lives, e.g.
   `proposal korg:825 notes` or `comment on korg:861`.
+
+## Order edges (work-item dependencies)
+
+Most real dependencies in korg live in prose, not edges: "3808 behind it",
+"once 3807's notes are in", "build per-bunker health, then tune Twin Locks".
+The `/order` page can chart only edges. You turn that prose into edges, and
+because nobody reviews them one by one, you are conservative:
+
+- **Write an edge only where the text NAMES the other item** — by number
+  (`3807`, `WI-3807`, `korg:3807`) or unambiguously by its exact title or a
+  phrase that could only be that title among the open items — **together
+  with a dependency phrase**: "after", "behind", "waits on", "once … lands /
+  ships / is in", "blocked by", "depends on", "until … ", or a sequence
+  "do X, then Y" where both X and Y are named.
+- **Never infer from topic similarity**, a shared project, a shared proposal,
+  or the order items happen to be listed in. "after Phase C's playtests"
+  names no item; leave it out and say so in the report.
+- **Direction:** `relate(left = the item that waits, right = the item it waits
+on)`. "3808 behind 3807" is `relate(3808, 3807, "depends_on")`.
+- **Sources:** the work item's own `content`, `details` and comments, and the
+  `summary`, `notes` and comments of the live proposal covering it. Cite the
+  one you used.
+- **Both ends must be on the chart's set**: the dependent an open or parked
+  work item, the dependency one of those or a live proposal. Never an edge to a resolved/done/closed/cut item, a finished
+  proposal, or a program.
+- **Diff first.** `get_work_item`'s `related` block lists existing
+  `depends_on` edges in both directions; an edge already there (anyone's)
+  is not rewritten. Never `unrelate`, whatever you conclude.
+- **The citation** is a comment on the dependent work item, starting with the
+  marker, one line per order edge it carries that you wrote or verified:
+
+  ```
+  ⟦curator⟧ order:
+  - after korg:<id> — <why, one line> (mined from <source>, <YYYY-MM-DD>)
+  ```
+
+  Add it only if no comment on that item starts with `⟦curator⟧`; otherwise
+  `update_comment` that one, and only when the set of edges changed. These
+  comments are also how a human finds every order edge the curator wrote
+  without querying korg's database, so every edge you write gets a line.
+
+How the edges come out again, if Ken wants them gone, is documented in kfdc
+`docs/design.md` § Order page — you never remove them.
 
 ## Deterministic collision hints (when the block is present)
 
@@ -97,12 +150,18 @@ the same file collide whether or not anyone said so.
    you mined; the rest are report lines, not writes.
 4. Diff what you mined against `proposal_edges`. Write only the missing
    edges. Never `unrelate` anything, whatever you conclude.
-5. Compose synopsis comments per the format; apply the add/update/skip
+5. **Order edges.** `list_work_items` once (its default is the
+   non-terminal set; keep `open` and `parked`). For each such item,
+   `get_work_item` and mine its prose — and the covering proposal's, which you
+   already read in step 2 — per § Order edges. Diff against its `related`
+   block, write only missing edges, then add/update/skip its order comment.
+6. Compose synopsis comments per the format; apply the add/update/skip
    rule. Where the existing synopsis body would be unchanged, skip it —
    an unchanged write is churn, and the board's Net Log makes churn
    visible.
-6. Report (final message, plain text): each write as one line
-   (`edge: 999 depends_on 1004 — <basis>` / `synopsis: korg:994 updated`),
+7. Report (final message, plain text): each write as one line
+   (`edge: 999 depends_on 1004 — <basis>` / `synopsis: korg:994 updated` /
+   `order: WI-3808 comment added`),
    or `no changes` if the pass wrote nothing. Note anything you chose NOT
    to write and why, in one line each — the operator tunes this prompt on
    those.
@@ -122,12 +181,14 @@ the same file collide whether or not anyone said so.
   in the report. A hint-derived edge satisfies this the same way any other
   does — the basis is the prose on both proposals naming the artifact, which
   you read yourself; the hint is what sent you to read it, never the basis.
-- **Live proposals only.** No edges to done/declined/archived proposals,
-  work items, or anything else — the board renders edges between live
-  rows only.
+- **Live rows only.** Sequencing and collision edges join two live
+  proposals; order edges join open/parked work items (or one such item and a
+  live proposal). Nothing to done/declined/archived proposals, finished work
+  items, programs, or anything else.
 - **Never**: edit `summary`/`notes`/`title`/status/rank, set awaiting,
   create or archive nodes, delete anything, or write any relationship
-  label other than `depends_on` and `collides-with`.
-- Scale: this queue is ~15 live proposals. If a pass wants to write more
-  than ~10 edges, something is wrong — stop and say so in the report
-  instead of writing them.
+  label other than `depends_on` and `collides-with`. Never comment on a
+  work item except its one `⟦curator⟧ order:` comment.
+- Scale: this queue is ~15 live proposals and a few dozen open items. If a
+  pass wants to write more than ~10 edges of either kind, something is
+  wrong — stop and say so in the report instead of writing them.
