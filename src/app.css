@@ -1639,3 +1639,11 @@ footer.ticker .src-note {
 	color: color-mix(in oklab, var(--amber) 55%, var(--muted));
 	margin: 4px 0 0;
 }
+
+/* The masthead's way to /order (#5183). A text link wearing `.mast-btn`, for
+   the same reason the ↻ does: one statline, one kind of control. */
+.mast-order {
+	align-self: center;
+	font-family: var(--mono);
+	font-size: 11px;
+}

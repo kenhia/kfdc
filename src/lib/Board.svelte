@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/environment';
+	import { resolve } from '$app/paths';
 	import { delayedOps, statline, withoutParked, withoutReviewed, withoutSoaking } from '$lib/board';
 	import KorgPane from '$lib/KorgPane.svelte';
 	import MastheadControl from '$lib/MastheadControl.svelte';
@@ -260,6 +261,14 @@
 				aria-label="refresh the board"
 				aria-busy={busy}
 				onclick={doRefresh}>↻</button
+			>
+		{/if}
+		{#if !wall}
+			<!-- The way to /order (#5183): its own page, which Ken navigates to.
+			     Desk only — the wall has no reader to follow a link. A plain
+			     link, so it opens in a new tab on ⌘/middle-click like any other. -->
+			<a class="mast-btn mast-order" href={resolve('/order')} title="what has to happen before what"
+				>order ⇢</a
 			>
 		{/if}
 		{#if !wall}
