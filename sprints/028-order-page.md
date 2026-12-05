@@ -139,3 +139,38 @@ Results at 2560 and 1600:
 
 - **korg 5205**: serve `origin`/`created` on `neighbors`/`related`. That is
   korg's contract, and it is the decision kfdc cannot make.
+
+## Deployed
+
+2026-12-05, 14:55 PST, by `deploy-board` (sprint-ship Phase 7) from merged `main` `c5c3f51` (PR #38).
+
+- **Published** `0.5.0-c5c3f51`; the store's `latest` moved to it.
+- **`just update-unit 0.5.0-c5c3f51`:** checksum OK; the unit already matched, so nothing to do.
+- **`just deploy 0.5.0-c5c3f51`:** knarr exit 0, status document asserted clean. sha256 `dc579e8f…2dfd`, **1972 ms total**. Per step:
+  - stage 418 ms
+  - backup 201 ms
+  - install 216 ms
+  - restart 255 ms
+  - ready 287 ms (1 attempt)
+  - confirm 204 ms, detail `0.5.0-c5c3f51`
+  - cleanup 0 ms (pruned `0.5.0-10f9a24`)
+- **Rollback target:** `0.5.0-58f331c`, still unpacked on kubsdb.
+- **`just versions`:** store `latest`, `here:` top entry and `running:` all read `0.5.0-c5c3f51`.
+- **Live, over the tailnet from kai:**
+  - `/` returns 200 and renders Fire Missions. The masthead carries `order ⇢` (`href="./order"`).
+  - `/order` returns 200 in 0.17 s.
+  - In headless Chromium against production (`.scratch/028-prod-verify.mjs`), the masthead link lands on `/order`. A card click put `/n/3689` in the pane, korg resolved it to `/programs/3689` in the frame, and the page did not navigate.
+- **Curator trigger** (the acceptance, fired after the deploy): `bin/update-fdc` in the foreground on kai, exit 0.
+  - **Wrote exactly two order edges:**
+    - **3808 depends_on 3807**, cited from 3810's comment 3681;
+    - **5147 depends_on 5151**, cited from 5154's summary ("X, then Y").
+  - Each has a `⟦curator⟧ order:` comment, korg 5391 and 5392.
+  - **No edge for 3773** ("after Phase C's playtests" names no item).
+  - It left the existing human edges 3833→3832 and 4041→4038 alone. Nothing was inferred from topic. 2 edges is well under the ~10 guard.
+  - Verified in korg directly: `related` on 3808 and 5147 carries the `depends_on`, and 3773 carries none.
+- **Live `/order` after the pass:**
+  - Ready now: 3689, 3810, 3807, 5154, 5151.
+  - Wave 2: 3808, 5147.
+  - Both edges draw dotted, "provenance not served", as designed until korg serves `origin` (5205, now its own slice).
+  - `?program=3689` shows 3689 → 3810 → 3807, then 3808.
+  - `overflowX` 0 at 2560.
